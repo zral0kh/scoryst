@@ -20,7 +20,7 @@ index a63631597..4aed5e9e9 100644
  		stringstream buf;                                \
  		buf << input.rdbuf();                            \
 diff --git a/include/tuning-library/TuningsImpl.h b/include/tuning-library/TuningsImpl.h
-index d405db685..1afd3f7d7 100644
+index d405db685..6a692ad93 100644
 --- a/include/tuning-library/TuningsImpl.h
 +++ b/include/tuning-library/TuningsImpl.h
 @@ -113,11 +113,7 @@ inline Tone toneFromString(const std::string &fullLine, int lineno)
@@ -137,7 +137,21 @@ index d405db685..1afd3f7d7 100644
      }
  
      auto res = readKBMStream(inf);
-@@ -610,8 +595,7 @@ inline Tuning::Tuning(const Scale &s_, const KeyboardMapping &k_, bool allowTuni
+@@ -590,7 +575,12 @@ inline KeyboardMapping parseKBMData(const std::string &d)
+     return res;
+ }
+ 
+-inline Tuning::Tuning() : Tuning(evenTemperament12NoteScale(), KeyboardMapping()) {}
++inline const Tuning &standardTuning()
++{
++    static const Tuning standard(evenTemperament12NoteScale(), KeyboardMapping());
++    return standard;
++}
++inline Tuning::Tuning() : Tuning(standardTuning()) {}
+ inline Tuning::Tuning(const Scale &s) : Tuning(s, KeyboardMapping()) {}
+ inline Tuning::Tuning(const KeyboardMapping &k) : Tuning(evenTemperament12NoteScale(), k) {}
+ inline Tuning::Tuning(const AbletonScale &as) : Tuning(as.scale, as.keyboardMapping)
+@@ -610,8 +600,7 @@ inline Tuning::Tuning(const Scale &s_, const KeyboardMapping &k_, bool allowTuni
      KeyboardMapping k = k_;
      int oSP = 1;
      if (s.count <= 0)
@@ -147,7 +161,7 @@ index d405db685..1afd3f7d7 100644
  
      int useMiddleNote{k.middleNote};
      if (k.count > 0)
-@@ -674,8 +658,7 @@ inline Tuning::Tuning(const Scale &s_, const KeyboardMapping &k_, bool allowTuni
+@@ -674,8 +663,7 @@ inline Tuning::Tuning(const Scale &s_, const KeyboardMapping &k_, bool allowTuni
      // smaller than the size of the scale.
      if (k.octaveDegrees > s.count)
      {
@@ -157,7 +171,7 @@ index d405db685..1afd3f7d7 100644
      }
  
      int posPitch0 = 256 + k.tuningConstantNote;
-@@ -704,7 +687,7 @@ inline Tuning::Tuning(const Scale &s_, const KeyboardMapping &k_, bool allowTuni
+@@ -704,7 +692,7 @@ inline Tuning::Tuning(const Scale &s_, const KeyboardMapping &k_, bool allowTuni
                   std::to_string(oSP) + " given your scale root of " + std::to_string(k.middleNote) +
                   " which your mapping does not assign. Please set your tuning constant "
                   "note to a mapped key.";
@@ -166,7 +180,7 @@ index d405db685..1afd3f7d7 100644
          }
      }
      double tuningCenterPitchOffset;
-@@ -808,7 +791,7 @@ inline Tuning::Tuning(const Scale &s_, const KeyboardMapping &k_, bool allowTuni
+@@ -808,7 +796,7 @@ inline Tuning::Tuning(const Scale &s_, const KeyboardMapping &k_, bool allowTuni
                           std::to_string(k.middleNote) +
                           " which your mapping does not assign. Please set your tuning constant "
                           "note to a mapped key.";
@@ -175,7 +189,7 @@ index d405db685..1afd3f7d7 100644
                  }
              }
              scalepositiontable[i] = scalePositionOfTuningNote % s.count;
-@@ -880,9 +863,7 @@ inline Tuning::Tuning(const Scale &s_, const KeyboardMapping &k_, bool allowTuni
+@@ -880,9 +868,7 @@ inline Tuning::Tuning(const Scale &s_, const KeyboardMapping &k_, bool allowTuni
                  {
                      if (cm > s.count)
                      {
@@ -186,7 +200,7 @@ index d405db685..1afd3f7d7 100644
                      }
                      push = mappingKey - cm;
                  }
-@@ -1001,8 +982,7 @@ inline int Tuning::midiNoteForNoteName(std::string noteName, int octave) const
+@@ -1001,8 +987,7 @@ inline int Tuning::midiNoteForNoteName(std::string noteName, int octave) const
      const auto it = std::find(notationMapping.names.begin(), notationMapping.names.end(), noteName);
      if (it == notationMapping.names.end())
      {
@@ -196,7 +210,7 @@ index d405db685..1afd3f7d7 100644
      }
      int scalePosition = positive_mod(static_cast<int>(it - notationMapping.names.begin() + 1), notationMapping.count);
      return std::min(
-@@ -1015,10 +995,9 @@ inline std::string Tuning::noteNameForScalePosition(int scalePosition) const
+@@ -1015,10 +1000,9 @@ inline std::string Tuning::noteNameForScalePosition(int scalePosition) const
  {
      if (notationMapping.count == 0)
      {
@@ -209,7 +223,7 @@ index d405db685..1afd3f7d7 100644
  }
  
  inline Tuning Tuning::withSkippedNotesInterpolated() const
-@@ -1146,7 +1125,7 @@ inline AbletonScale readASCLStream(std::istream &inf)
+@@ -1146,7 +1130,7 @@ inline AbletonScale readASCLStream(std::istream &inf)
                  std::string s = "Invalid NOTE_NAMES entry '" + rawText + "': Expecting " +
                                  std::to_string(as.scale.count) + " entries but received " +
                                  std::to_string(as.notationMapping.count);
@@ -218,7 +232,7 @@ index d405db685..1afd3f7d7 100644
              }
          }
          else if (command[1] == "REFERENCE_PITCH")
-@@ -1156,8 +1135,8 @@ inline AbletonScale readASCLStream(std::istream &inf)
+@@ -1156,8 +1140,8 @@ inline AbletonScale readASCLStream(std::istream &inf)
              if (std::regex_match(rp, reference_pitch,
                                   std::regex("\\s*(\\d+)\\s*(\\d+)\\s*([\\d.]+)\\s*$")))
              {
@@ -229,7 +243,7 @@ index d405db685..1afd3f7d7 100644
                  as.referencePitchFreq = locale_atof(reference_pitch.str(3).c_str());
                  as.keyboardMapping.tuningFrequency = as.referencePitchFreq;
                  as.keyboardMapping.tuningPitch = as.keyboardMapping.tuningFrequency / MIDI_0_FREQ;
-@@ -1168,8 +1147,7 @@ inline AbletonScale readASCLStream(std::istream &inf)
+@@ -1168,8 +1152,7 @@ inline AbletonScale readASCLStream(std::istream &inf)
              }
              else
              {
@@ -239,7 +253,7 @@ index d405db685..1afd3f7d7 100644
              }
          }
          else if (command[1] == "NOTE_RANGE_BY_FREQUENCY")
-@@ -1190,8 +1168,7 @@ inline AbletonScale readASCLStream(std::istream &inf)
+@@ -1190,8 +1173,7 @@ inline AbletonScale readASCLStream(std::istream &inf)
          }
          else
          {
@@ -249,7 +263,7 @@ index d405db685..1afd3f7d7 100644
          }
      }
  
-@@ -1254,8 +1231,7 @@ inline AbletonScale readASCLFile(std::string fname)
+@@ -1254,8 +1236,7 @@ inline AbletonScale readASCLFile(std::string fname)
      inf.open(fname);
      if (!inf.is_open())
      {
@@ -387,7 +401,7 @@ index 50b0a70ed..f16793516 100644
      int m_defaultValue;
  };
 diff --git a/include/vrv/resources.h b/include/vrv/resources.h
-index f7006b900..e64bfd44b 100644
+index f7006b900..0f8e8f957 100644
 --- a/include/vrv/resources.h
 +++ b/include/vrv/resources.h
 @@ -27,12 +27,19 @@ namespace vrv {
@@ -411,7 +425,16 @@ index f7006b900..e64bfd44b 100644
  
      /**
       * @name Constructors, destructors, and other standard methods
-@@ -61,7 +68,8 @@ public:
+@@ -40,6 +47,8 @@ public:
+     ///@{
+     Resources();
+     virtual ~Resources() = default;
++    Resources(Resources &&) = default;
++    Resources &operator=(Resources &&) = default;
+     ///@}
+ 
+     /**
+@@ -61,7 +70,8 @@ public:
       */
      void UseLiberationTextFont(bool useLiberation) { m_useLiberation = useLiberation; }
      bool UseLiberationTextFont() const { return m_useLiberation; }
@@ -421,7 +444,7 @@ index f7006b900..e64bfd44b 100644
  
      /**
       * Font initialization
-@@ -69,6 +77,12 @@ public:
+@@ -69,6 +79,12 @@ public:
      ///@{
      /** Init the SMufL music and text fonts */
      bool InitFonts();
@@ -434,7 +457,7 @@ index f7006b900..e64bfd44b 100644
      /**  Set the font to be used and loads it if necessary */
      bool SetFont(const std::string &fontName);
      /** Add custom (external) fonts */
-@@ -172,14 +186,26 @@ private:
+@@ -172,14 +188,26 @@ private:
      /** Init the text font (bounding boxes and ASCII only) */
      bool InitTextFont(const std::string &fontName, const StyleAttributes &style);
  

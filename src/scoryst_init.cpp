@@ -281,6 +281,23 @@ void *vrvToolkit_constructorFromBinaryFonts()
     return tk;
 }
 
+/* A new toolkit that takes over the font tables of the old one, because filling them takes longer than engraving a
+ * short score. Options, document and view are new, so nothing else of the last score can stay. */
+void *vrvToolkit_renewed(void *old)
+{
+    Toolkit *before = static_cast<Toolkit *>(old);
+    Toolkit *tk = new Toolkit(false);
+    Resources &res = tk->GetDoc().GetResourcesForModification();
+    res = std::move(before->GetDoc().GetResourcesForModification());
+    delete before;
+    // What the options of a score can change in the fonts
+    res.SetDefaultFont("Leipzig");
+    res.SetFallbackFont("Leipzig");
+    res.UseLiberationTextFont(false);
+    res.SelectTextFont(FONTWEIGHT_normal, FONTSTYLE_normal);
+    return tk;
+}
+
 const char *vrvToolkit_fixSmuflText(void *toolkit, const char *svg)
 {
     g_fixedSvg = fixSmuflTextGlyphs(svg, toolkit);

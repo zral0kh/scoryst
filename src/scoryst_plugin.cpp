@@ -13,6 +13,7 @@
 /* Verovio C API (from verovio/tools/c_wrapper.h) */
 extern "C" {
     void *vrvToolkit_constructorFromBinaryFonts(void);
+    void *vrvToolkit_renewed(void *old);
     void vrvToolkit_destructor(void *toolkit);
     bool vrvToolkit_loadData(void *toolkit, const char *data);
     const char *vrvToolkit_renderToSVG(void *toolkit, int page_no, bool xmlDeclaration);
@@ -86,16 +87,12 @@ static void ensure_initialized() {
     __wasm_call_ctors();
 }
 
-/* Fresh toolkit per render — eliminates state leaking between renders.
- * Binary font loading makes construction instant (no XML parsing). */
+/* Fresh toolkit per render, which eliminates state leaking between renders. Only the font tables are kept. */
 static void *g_toolkit = nullptr;
 
 static void *get_toolkit() {
     ensure_initialized();
-    if (g_toolkit) {
-        vrvToolkit_destructor(g_toolkit);
-    }
-    g_toolkit = vrvToolkit_constructorFromBinaryFonts();
+    g_toolkit = g_toolkit ? vrvToolkit_renewed(g_toolkit) : vrvToolkit_constructorFromBinaryFonts();
     enableLog(2);
     enableLogToBuffer(true);
     return g_toolkit;
